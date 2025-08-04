@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Аниме Онлайн</title>
+  <script src="https://unpkg.com/feather-icons"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: sans-serif; background: #111; color: #eee; }
+
+    header {
+      padding: 10px 15px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid #333;
+      background: #1a1a1a;
+    }
+
+    .search-bar {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: #2a2a2a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      gap: 8px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 14px;
+      color: #eee;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: space-around;
+      border-bottom: 1px solid #333;
+      background: #1a1a1a;
+    }
+
+    .tab {
+      padding: 12px;
+      font-weight: 500;
+      color: #888;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab.active {
+      color: #e53935;
+      border-color: #e53935;
+    }
+
+    .anime-list {
+      padding: 15px;
+    }
+
+    .anime-item {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      cursor: pointer;
+      background: #1f1f1f;
+      border-radius: 5px;
+      padding: 10px;
+    }
+
+    .anime-item img {
+      width: 80px;
+      height: 110px;
+      border-radius: 5px;
+      object-fit: cover;
+    }
+
+    .anime-info {
+      flex: 1;
+    }
+
+    .anime-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .anime-meta {
+      font-size: 13px;
+      color: #bbb;
+      margin-bottom: 5px;
+    }
+
+    .anime-desc {
+      font-size: 13px;
+      color: #999;
+    }
+
+    footer {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      display: flex;
+      border-top: 1px solid #333;
+      background: #1a1a1a;
+    }
+
+    footer div {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: #888;
+    }
+
+    footer div.active {
+      color: #e53935;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="search-bar">
+      <i data-feather="search" class="icon"></i>
+      <input type="text" id="searchInput" placeholder="Поиск аниме">
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="latest">ПОСЛЕДНЕЕ</div>
+    <div class="tab" data-tab="ongoing">ОНГОИНГИ</div>
+    <div class="tab" data-tab="finished">ЗАВЕРШЕННЫЕ</div>
+  </div>
+
+  <div class="anime-list" id="animeList">
+    <!-- Аниме будут подгружаться через JS -->
+  </div>
+
+  <footer>
+    <div class="active"><i data-feather="home" class="icon"></i><br>Главная</div>
+    <div><i data-feather="star" class="icon"></i><br>Закладки</div>
+    <div><i data-feather="user" class="icon"></i><br>Профиль</div>
+  </footer>
+
+  <script>
+  const data = {
+    latest: [
+      {
+        id: "neobyatnyyokean",
+        title: "Необъятный океан",
+        ep: "22 из 52",
+        rating: "0",
+        img: "https://img.animerf.com/pic/2087_mini.jpg",
+        desc: "Сюжет повествует о питчере Савамуре Эйдзюне..."
+      },
+      {
+        id: "kaleidostar",
+        title: "Огни пестрой арены",
+        ep: "17 из 51",
+        rating: "0",
+        img: "https://static.wikia.nocookie.net/anime-characters-fight/images/f/f7/Kaleido_Star_Poster.jpg",
+        desc: "Юная гимнастка Сора Наэгино едет в Америку..."
+      },
+      {
+        id: "fairytail3",
+        title: "Сказка о Хвосте Феи ТВ-3",
+        ep: "047 (324)",
+        rating: "5",
+        img: "https://m.media-amazon.com/images/I/71cTsz1zEzL._AC_UF1000,1000_QL80_.jpg",
+        desc: "Фейри Тейл – гильдия волшебников по найму..."
+      }
+    ],
+    ongoing: [
+      {
+        id: "onepiece",
+        title: "Ван-Пис",
+        ep: "1076 из ???",
+        rating: "5",
+        img: "https://m.media-amazon.com/images/I/71zLMxmvyhL.jpg",
+        desc: "Луффи и команда ищут легендарное сокровище."
+      }
+    ],
+  };
+
+  const animeList = document.getElementById('animeList');
+  const tabs = document.querySelectorAll('.tab');
+  const searchInput = document.getElementById('searchInput');
+  let currentTab = 'latest';
+
+  function getFinishedIDs() {
+    return JSON.parse(localStorage.getItem("finishedAnime") || "[]");
+  }
+
+  function renderList(tab, search = "") {
+    animeList.innerHTML = "";
+    const finished = getFinishedIDs();
+
+    data[tab]
+      .filter(anime => anime.title.toLowerCase().includes(search.toLowerCase()))
+      .forEach(anime => {
+        // если в tab = latest или ongoing, и он уже завершён — не показываем
+        if ((tab === 'latest' || tab === 'ongoing') && finished.includes(anime.id)) return;
+
+        const item = document.createElement('div');
+        item.className = 'anime-item';
+        item.innerHTML = `
+          <img src="${anime.img}" alt="">
+          <div class="anime-info">
+            <div class="anime-title">${anime.title}</div>
+            <div class="anime-meta">${anime.ep} • ${anime.rating} ★</div>
+            <div class="anime-desc">${anime.desc}</div>
+          </div>
+        `;
+        item.onclick = () => {
+          window.location.href = `${anime.id}.html`; // например: neobyatnyyokean.html
+        };
+        animeList.appendChild(item);
+      });
+
+    // Дополнительно рендерим завершённые, если выбрана вкладка "finished"
+    if (tab === "finished") {
+      const all = [...data.latest, ...data.ongoing, ...data.finished];
+      const finishedItems = all.filter(anime => finished.includes(anime.id));
+      finishedItems.forEach(anime => {
+        const item = document.createElement('div');
+        item.className = 'anime-item';
+        item.innerHTML = `
+          <img src="${anime.img}" alt="">
+          <div class="anime-info">
+            <div class="anime-title">${anime.title}</div>
+            <div class="anime-meta">${anime.ep} • ${anime.rating} ★</div>
+            <div class="anime-desc">${anime.desc}</div>
+          </div>
+        `;
+        item.onclick = () => {
+          window.location.href = `${anime.id}.html`;
+        };
+        animeList.appendChild(item);
+      });
+    }
+  }
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentTab = tab.dataset.tab;
+      renderList(currentTab, searchInput.value);
+    });
+  });
+
+  searchInput.addEventListener('input', () => {
+    renderList(currentTab, searchInput.value);
+  });
+
+  renderList('latest');
+  feather.replace();
+</script>
+
+
+</body>
+</html>

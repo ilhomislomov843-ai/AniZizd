@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Аниме Плеер с Запоминанием Позиции</title>
+<style>
+  body {
+    margin: 0;
+    background-color: #222;
+    color: #eee;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: row;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #video-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+  }
+  video {
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 60px);
+  }
+  #sidebar {
+    width: 220px;
+    background: #111;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+  #sidebar h3 {
+    margin: 10px 0;
+    font-weight: normal;
+    font-size: 16px;
+    border-bottom: 1px solid #333;
+    padding-bottom: 5px;
+  }
+  .voice {
+    padding: 8px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .voice.active {
+    background: #e74c3c;
+  }
+  #episode-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 10px;
+    gap: 10px;
+    background: #111;
+  }
+  .ep {
+    padding: 6px 12px;
+    background: #333;
+    border: none;
+    color: #eee;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .ep.active {
+    background: #e74c3c;
+  }
+  .episodes-title {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 5px;
+    font-size: 16px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<div id="video-container">
+  <video id="player" controls>
+    <source src="" type="video/mp4">
+  </video>
+  <div id="episode-buttons">
+    <div class="episodes-title">Серии</div>
+  </div>
+</div>
+
+<div id="sidebar">
+  <h3>Озвучка</h3>
+  <div id="voices"></div>
+</div>
+
+<script>
+  const voices = [
+    "AniDub", "Студийная Банда", "AniLiberty",
+    "SHIZA Project", "DreamCast", "AnimeVost",
+    "Субтитры", "JAM CLUB"
+  ];
+  const episodes = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  const player = document.getElementById('player');
+  const voicesDiv = document.getElementById('voices');
+  const epButtonsDiv = document.getElementById('episode-buttons');
+
+  let currentVoice = voices[0];
+  let currentEpisode = episodes[0];
+  let restoreTime = 0;
+
+  function formatVoiceName(voice) {
+    return voice.replace(/\s+/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  }
+
+  function updateSource(keepPosition = true) {
+    const voiceName = formatVoiceName(currentVoice);
+    const filename = `neobyatnyyokean_${currentEpisode}_${voiceName}.mp4`;
+    player.src = filename;
+
+    player.load();
+    player.onloadedmetadata = () => {
+      if (keepPosition && restoreTime > 0) {
+        player.currentTime = restoreTime;
+      }
+      player.play();
+    };
+
+    // Сохраняем выбранную серию и озвучку
+    localStorage.setItem('animeVoice', currentVoice);
+    localStorage.setItem('animeEpisode', currentEpisode);
+  }
+
+  // Отрисовка озвучек
+  voices.forEach(voice => {
+    const div = document.createElement('div');
+    div.textContent = voice;
+    div.classList.add('voice');
+    div.onclick = () => {
+      document.querySelectorAll('.voice').forEach(v => v.classList.remove('active'));
+      div.classList.add('active');
+      currentVoice = voice;
+      restoreTime = 0;
+      updateSource();
+    };
+    voicesDiv.appendChild(div);
+  });
+
+  // Отрисовка серий
+  episodes.forEach(ep => {
+    const btn = document.createElement('button');
+    btn.textContent = ep;
+    btn.classList.add('ep');
+    btn.onclick = () => {
+      document.querySelectorAll('.ep').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentEpisode = ep;
+      restoreTime = 0;
+      updateSource();
+    };
+    epButtonsDiv.appendChild(btn);
+  });
+
+  // Загружаем сохраненные настройки
+  window.addEventListener('load', () => {
+    const savedVoice = localStorage.getItem('animeVoice');
+    const savedEpisode = parseInt(localStorage.getItem('animeEpisode'));
+    const savedTime = parseFloat(localStorage.getItem('animeTime'));
+
+    if (savedVoice && voices.includes(savedVoice)) currentVoice = savedVoice;
+    if (savedEpisode && episodes.includes(savedEpisode)) currentEpisode = savedEpisode;
+    if (!isNaN(savedTime)) restoreTime = savedTime;
+
+    // Активные кнопки
+    document.querySelectorAll('.voice').forEach(v => {
+      if (v.textContent === currentVoice) v.classList.add('active');
+    });
+    document.querySelectorAll('.ep').forEach(b => {
+      if (parseInt(b.textContent) === currentEpisode) b.classList.add('active');
+    });
+
+    updateSource();
+  });
+
+  // Сохраняем время каждые 2 секунды
+  setInterval(() => {
+    if (!player.paused && !player.ended) {
+      localStorage.setItem('animeTime', player.currentTime);
+    }
+  }, 2000);
+</script>
+
+</body>
+</html>
